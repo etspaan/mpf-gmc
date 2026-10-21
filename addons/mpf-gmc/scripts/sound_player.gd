@@ -98,6 +98,14 @@ func play_sounds(s: Dictionary) -> void:
 				settings.markers = config.markers
 		else:
 			assert(false, "Cannot play sound of class %s" % config.get_class())
+		# Haggis Fathom patch: a sound package plays its own recording of a
+		# sound (`<sound><suffix>`, from gmc.cfg's [sound_packages]) in place
+		# of the sound's file, keeping the sound's settings (bus, limits) and
+		# key, so it stops and queues as the sound it replaces.
+		var alternate := self.package_alternate(asset)
+		if alternate:
+			var alt_config: Variant = self.mpf.media.get_sound_instance(alternate)
+			settings["file"] = (alt_config.stream if alt_config is MPFSoundAsset else alt_config).resource_path
 
 		if OS.has_feature("debug"):
 			if settings.get("bus"):
@@ -126,6 +134,19 @@ func play_sounds(s: Dictionary) -> void:
 				if channel.playing:
 					channel.stop_with_settings()
 		bus.play(file, settings)
+
+## Haggis Fathom patch: the name of the sound package's recording of
+## `asset`, or "" when there is none. gmc.cfg's [sound_packages] names the
+## machine variable that selects the package and each package's suffix.
+func package_alternate(asset: String) -> String:
+	var variable: String = MPF.get_config_value("sound_packages", "variable", "")
+	if not variable or not MPF.game.machine_vars.has(variable):
+		return ""
+	var package := str(int(MPF.game.machine_vars[variable]))
+	var suffix: String = MPF.get_config_value("sound_packages", package, "")
+	if suffix and self.mpf.media.sounds.has(asset + suffix):
+		return asset + suffix
+	return ""
 
 func play_bus(s: Dictionary) -> void:
 	for bus_name in s.settings.keys():

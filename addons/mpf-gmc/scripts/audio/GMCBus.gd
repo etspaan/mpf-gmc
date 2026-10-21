@@ -32,7 +32,10 @@ func create_channel(channel_name: String) -> GMCChannel:
 	# Channels have tweens so must be in the tree
 	self.add_child(channel)
 	if self.type == BusType.SEQUENTIAL:
-		channel.finished.connect(self._on_queue_channel_finished)
+		# Haggis Fathom patch: deferred, so the finishing sound's own handlers
+		# (its events_when_stopped) run before the next queued sound takes
+		# the channel.
+		channel.finished.connect(self._on_queue_channel_finished, CONNECT_DEFERRED)
 	return channel
 
 func duck(settings) -> void:

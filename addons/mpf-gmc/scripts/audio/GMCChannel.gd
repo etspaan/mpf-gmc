@@ -72,10 +72,16 @@ func play_with_settings(settings: Dictionary) -> AudioStream:
 	if settings.get("events_when_played"):
 		for e in settings["events_when_played"]:
 			self.mpf.server.send_event(e)
+	# Haggis Fathom patch: the stopped events' handler is kept on the channel,
+	# not the stream. Streams are shared resources, and a queued sound can
+	# take the channel before the handler runs; looking it up on the new
+	# stream failed, the handler stayed connected, and every later sound on
+	# the channel posted the events again. A sound stopped before it finished
+	# leaves its handler behind: drop it so the next sound can't fire it.
+	self._drop_stopped_events()
 	if settings.get("events_when_stopped"):
-		# Store a reference to the callable so it can be disconnected
 		var callable = self._trigger_events.bind("stopped", settings["events_when_stopped"] as Array[String])
-		self.stream.set_meta("events_when_stopped", callable)
+		self.set_meta("events_when_stopped", callable)
 		self.finished.connect(callable)
 
 	# Check for markers
@@ -116,6 +122,7 @@ func clear() -> void:
 		self.stream.remove_meta("loops_remaining")
 	for c in self.finished.get_connections():
 		self.finished.disconnect(c.callable)
+	self.remove_meta("events_when_stopped")
 	self.stream_paused = false
 	self.markers = []
 	self.stream = null
@@ -209,10 +216,17 @@ func _on_loop() -> void:
 	self.play()
 
 func _trigger_events(state: String, events: Array) -> void:
+	if state == "stopped":
+		self._drop_stopped_events()
 	for e in events:
 		self.mpf.server.send_event(e)
-	self.finished.disconnect(self.stream.get_meta("events_when_%s" % state))
-	self.stream.remove_meta("events_when_%s" % state)
+
+func _drop_stopped_events() -> void:
+	if self.has_meta("events_when_stopped"):
+		var callable: Callable = self.get_meta("events_when_stopped")
+		if self.finished.is_connected(callable):
+			self.finished.disconnect(callable)
+		self.remove_meta("events_when_stopped")
 
 func _to_string() -> String:
 	return "<GMCChannel:%s:current_stream=%s>" % [self.name, "%s" % self.stream.resource_path.get_file() if self.stream else "None"]

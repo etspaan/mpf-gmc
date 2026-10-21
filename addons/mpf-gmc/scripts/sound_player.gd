@@ -76,7 +76,7 @@ func play_sounds(s: Dictionary) -> void:
 		var config: Variant = self.mpf.media.get_sound_instance(asset)
 		if not config:
 			printerr("Unable to find sound instance for asset '%s'" % asset)
-			return
+			continue
 
 		# If the result is a stream, there's no custom asset resource
 		if config is AudioStream:
@@ -114,7 +114,9 @@ func play_sounds(s: Dictionary) -> void:
 		if action == "stop" or action == "loop_stop":
 			# TODO: Accept GMCBus as a stop param?
 			bus.stop(settings.key, settings)
-			return
+			# The other sounds in this entry still play (a `return` here
+			# dropped them, so "stop A, play B" never played B).
+			continue
 
 		var file: String = settings.get("file", asset)
 		settings['context'] = settings.get("custom_context", s.context)

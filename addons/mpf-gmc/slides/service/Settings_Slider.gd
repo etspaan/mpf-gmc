@@ -36,6 +36,15 @@ func select_option(direction: int = 0) -> void:
 		if save_on_change:
 			self.save()
 
+func show_value() -> void:
+	$Option.text = "%d" % selected_value
+	$HSlider.value = selected_value
+
+# Volumes change as they are edited, so Esc saves the old one again.
+func cancelled() -> void:
+	if save_on_change:
+		self.save()
+
 func save() -> void:
 	var save_value = self.selected_value
 	if self.convert_to_percent:

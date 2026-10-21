@@ -72,6 +72,6 @@ layout_mode = 2
 
 [node name="Label" type="Label" parent="MarginContainer/TabContainer/Exit"]
 layout_mode = 2
-text = "Press Start Button to Exit"
+text = "Press Enter, Esc or Start to Exit"
 horizontal_alignment = 1
 vertical_alignment = 1

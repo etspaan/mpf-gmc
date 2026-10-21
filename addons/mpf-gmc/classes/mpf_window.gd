@@ -9,6 +9,10 @@ func _enter_tree() -> void:
 	if not Engine.is_editor_hint():
 		if MPF.get_config_value("gmc", "fullscreen", false):
 			get_window().mode = Window.MODE_EXCLUSIVE_FULLSCREEN
+		# Haggis Fathom patch: the cabinet has no mouse, so an exported build
+		# hides the pointer (it showed under MPF-MC too). Runs from the editor keep it.
+		if OS.has_feature("template"):
+			Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 
 func _ready() -> void:
 	# Force the window dimensions to match the project settings

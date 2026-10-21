@@ -15,6 +15,7 @@ class_name SettingsItem
 var callback
 var is_focused := false
 var is_option_focused := false
+var _value_before_edit
 
 # TODO: Find a better way to make programattic for different service arrangements
 const IS_TOGGLE_STYLE: bool = false
@@ -75,10 +76,11 @@ func _focus_entered() -> void:
 	$Setting.button_pressed = true
 
 func _focus_exited() -> void:
-	# If focus is moving to this item's option, preserve focus
-	if not is_option_focused:
-		self.is_focused = false
-		$Setting.button_pressed = false
+	# Leaving mid-edit (Start back to the tabs) drops the edit.
+	if is_option_focused:
+		self.cancel_edit()
+	self.is_focused = false
+	$Setting.button_pressed = false
 
 func _input(event: InputEvent) -> void:
 	if not event.is_class("InputEventKey") or event.key_label != -1:
@@ -86,37 +88,49 @@ func _input(event: InputEvent) -> void:
 	if not self.is_focused:
 		return
 
-	# If this is a toggle event, move focus in/out of the option
-	if IS_TOGGLE_STYLE:
-		if event.keycode == KEY_CAPSLOCK:
+	# Haggis Fathom patch: Enter selects the option, +/- (up/down) change it,
+	# Enter again keeps the new value and Esc puts the old one back.
+	if not is_option_focused:
+		if event.keycode == KEY_ENTER:
 			get_window().set_input_as_handled()
-			if self.has_focus():
-				is_option_focused = true
-				if callback:
-					callback.call_func()
-				else:
-					$Option.grab_focus()
-					self.set_setting_background_color(true)
+			if callback:
+				callback.call_func()
 			else:
-				self.grab_focus()
-				self.set_setting_background_color(false)
-				is_option_focused = false
-				self.save()
-		elif is_option_focused:
-			if event.keycode == KEY_ESCAPE:
-				get_window().set_input_as_handled()
-				select_option(-1)
-			elif event.keycode == KEY_ENTER:
-				get_window().set_input_as_handled()
-				select_option(1)
-	# If this is not toggle style, left and right hit the options directly
-	else:
-		if event.keycode == KEY_ESCAPE:
-			get_window().set_input_as_handled()
-			select_option(-1)
-		elif event.keycode == KEY_ENTER:
-			get_window().set_input_as_handled()
+				is_option_focused = true
+				_value_before_edit = selected_value
+				self.set_setting_background_color(true)
+		return
+	match event.keycode:
+		KEY_UP:
 			select_option(1)
+		KEY_DOWN:
+			select_option(-1)
+		KEY_ENTER:
+			self.end_edit()
+			self.save()
+		KEY_ESCAPE:
+			self.cancel_edit()
+		_:
+			return
+	get_window().set_input_as_handled()
+
+func end_edit() -> void:
+	is_option_focused = false
+	self.set_setting_background_color(false)
+
+func cancel_edit() -> void:
+	self.end_edit()
+	if selected_value != _value_before_edit:
+		selected_value = _value_before_edit
+		self.show_value()
+		self.cancelled()
+
+# Called after Esc restores the value from before the edit.
+func cancelled() -> void:
+	pass
+
+func show_value() -> void:
+	set_option_text_and_color()
 
 func save() -> void:
 	# Haggis Fathom patch: MPF's service mode looks the setting up by name
@@ -135,7 +149,6 @@ func select_option(direction: int = 0) -> void:
 	if next >= 0 and next < keys.size():
 		selected_value = keys[next]
 		set_option_text_and_color()
-		save()
 
 func set_option_text_and_color() -> void:
 	if selected_value == default:

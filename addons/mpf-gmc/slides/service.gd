@@ -65,19 +65,29 @@ func _input(event):
 	# Last tab is always exit
 	var is_exiting = tabRow.current_tab == tabRow.get_tab_count() - 1
 	if tabRow.has_focus():
+		# Haggis Fathom patch: + (up) moves to the next tab and - (down) to the
+		# previous one, Enter opens it (or leaves on the Exit tab), and Esc at
+		# the root leaves the service menu.
 		if event.keycode == KEY_ESCAPE:
+			get_window().set_input_as_handled()
+			self.exit_service()
+		elif event.keycode == KEY_UP:
+			get_window().set_input_as_handled()
+			tabRow.select_next_available()
+		elif event.keycode == KEY_DOWN:
 			get_window().set_input_as_handled()
 			tabRow.select_previous_available()
 		elif event.keycode == KEY_ENTER:
 			get_window().set_input_as_handled()
-			tabRow.select_next_available()
-		elif event.keycode == KEY_DOWN and not is_exiting:
-			get_window().set_input_as_handled()
-			self.select_page()
+			if is_exiting:
+				self.exit_service()
+			else:
+				self.select_page()
 		elif event.keycode == KEY_BACKSPACE and is_exiting:
 			get_window().set_input_as_handled()
 			self.exit_service()
-	elif event.keycode == KEY_BACKSPACE:
+	# Esc a page left unhandled (nothing being edited) goes back to the tabs.
+	elif event.keycode in [KEY_BACKSPACE, KEY_ESCAPE]:
 		get_window().set_input_as_handled()
 		self.focus()
 		# Reset the focus settings of the child page

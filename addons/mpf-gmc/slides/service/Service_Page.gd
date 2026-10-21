@@ -58,12 +58,15 @@ func _input(event):
 	if not self.is_focused:
 		return
 
+	# Haggis Fathom patch: + (up) moves to the next option and - (down) to
+	# the previous one, wrapping around the list, as Esc (not leaving the
+	# first item) is the way back to the tabs.
 	if List.get_child(focused_index).has_focus():
 		if event.keycode == KEY_UP:
-			self.focus_child(-1)
+			self.focus_child(1, true)
 			get_window().set_input_as_handled()
 		elif event.keycode == KEY_DOWN:
-			self.focus_child(1)
+			self.focus_child(-1, true)
 			get_window().set_input_as_handled()
 
 func _to_string() -> String:

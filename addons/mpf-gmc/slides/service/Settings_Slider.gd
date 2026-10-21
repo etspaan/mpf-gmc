@@ -40,7 +40,7 @@ func save() -> void:
 	var save_value = self.selected_value
 	if self.convert_to_percent:
 		# Clamp to 2 decimals by converting to string and back to float
-		save_value = float("%0.2f" % (selected_value / 100))
+		save_value = float("%0.2f" % (selected_value / 100.0))
 	MPF.server.set_machine_var(variable, save_value, self.persist)
 
 func get_value() -> int:

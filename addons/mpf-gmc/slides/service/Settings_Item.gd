@@ -5,6 +5,8 @@ class_name SettingsItem
 
 @export var title: String
 @export var variable: String
+## The setting's name, which MPF's service mode saves by.
+@export var setting_name: String
 @export var options: Dictionary
 @export var loop: bool = false
 @export var selected_value = 0
@@ -23,6 +25,7 @@ func populate(setting=null):
 		push_error("No setting provided when instantiating Settings_Item.")
 		return
 	self.variable = setting.variable
+	self.setting_name = setting.get("name", setting.variable)
 	self.title = setting.label
 	self.default = setting.default
 	if setting.get("options"):
@@ -51,6 +54,16 @@ func ready():
 				selected_value = 1
 			elif selected_value == false:
 				selected_value = 0
+		# Haggis Fathom patch: a boolean machine var can also arrive as the string
+		# "True"/"False", and a whole-number value as 2.0 against int keys (or 2
+		# against float keys); match it to the option key's type.
+		if typeof(selected_value) == TYPE_STRING and selected_value in ["True", "False"]:
+			selected_value = 1 if selected_value == "True" else 0
+		if not selected_value in options and typeof(selected_value) in [TYPE_INT, TYPE_FLOAT]:
+			for k in options:
+				if typeof(k) in [TYPE_INT, TYPE_FLOAT] and is_equal_approx(float(k), float(selected_value)):
+					selected_value = k
+					break
 		# Parser will convert "None" to null. Re-vert back
 		assert(selected_value in options, "Setting %s has no option for selected value %s. Available options: %s" % [title, selected_value, options])
 		if options[selected_value] == null:
@@ -106,7 +119,10 @@ func _input(event: InputEvent) -> void:
 			select_option(1)
 
 func save() -> void:
-	MPF.server.send_event("service_trigger&action=setting&variable=%s&value=%s" % [variable, selected_value])
+	# Haggis Fathom patch: MPF's service mode looks the setting up by name
+	# (`variable` is the setting's name there), not by its machine variable;
+	# every Haggis setting has its own machine_var, so none of them saved.
+	MPF.server.send_event("service_trigger&action=setting&variable=%s&value=%s" % [setting_name, selected_value])
 
 func select_option(direction: int = 0) -> void:
 	var keys = options.keys()
@@ -131,10 +147,10 @@ func set_option_text_and_color() -> void:
 
 func set_setting_background_color(is_invoked: bool) -> void:
 	if not is_invoked:
-		$Setting.add_stylebox_override("pressed", null)
+		$Setting.remove_theme_stylebox_override("pressed")
 		return
 	# Steal the "hover" stylebox, for convenience
-	$Setting.add_stylebox_override("pressed", $Setting.get_stylebox("hover"))
+	$Setting.add_theme_stylebox_override("pressed", $Setting.get_theme_stylebox("hover"))
 
 func _to_string() -> String:
 	return "<SettingsItem:%s>" % variable

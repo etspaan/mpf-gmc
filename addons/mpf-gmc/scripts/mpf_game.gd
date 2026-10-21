@@ -152,10 +152,22 @@ func update_settings(result: Dictionary) -> void:
 		# [name, label, sort, machine_var, default, values, settingType, key_type ]
 
 		s.label = option[1]
+		# Haggis Fathom patch: keep the setting's name; MPF's service mode saves
+		# a setting by name, which can differ from its machine variable.
+		s.name = option[0]
 		s.priority = option[2]
 		s.variable = option[3]
 		# Convert the setting value to the appropriate data type
-		var cvrt = Callable(self.mpf.util, "to_float") if s.variable in self.settings_with_floats else Callable(self.mpf.util, "to_int")
+		# Haggis Fathom patch: settings_with_floats is never filled in GMC 1.0.0
+		# and MPF's SettingEntry has no key_type, so float-keyed settings (volume
+		# 0.0-1.0, prices like 0.75) were truncated to int keys that collide.
+		# Treat a setting as float when its default or any option key has a ".".
+		var is_float: bool = s.variable in self.settings_with_floats or "." in str(option[4])
+		if option[5]:
+			for k in option[5].keys():
+				if "." in str(k):
+					is_float = true
+		var cvrt = Callable(self.mpf.util, "to_float") if is_float else Callable(self.mpf.util, "to_int")
 		s.default = cvrt.call(option[4])
 		# Watch for true/false passed as strings, and convert to int 1 or 0
 		if typeof(s.default) == TYPE_STRING and s.default == "True":

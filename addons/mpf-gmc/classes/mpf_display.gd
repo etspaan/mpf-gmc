@@ -133,6 +133,7 @@ func _update_stack(kwargs: Dictionary = {}) -> void:
 					return self._update_stack(new_queue["kwargs"])
 		else:
 			self._slides.move_child(s, idx)
+	self._stack_z()
 
 	if not self._slide_stack:
 		if not persist_current:
@@ -151,6 +152,7 @@ func _update_stack(kwargs: Dictionary = {}) -> void:
 			# If the old slide is persisted, always put it at the bottom
 			if old_slide.has_meta("persisted"):
 				self._slides.move_child(old_slide, 0)
+				self._stack_z()
 			# Let the outgoing slide wait for the incoming animation before removing
 			if old_slide.priority < new_slide.priority and new_slide.current_animation:
 				await new_slide.animation_finished
@@ -158,6 +160,17 @@ func _update_stack(kwargs: Dictionary = {}) -> void:
 			if is_instance_valid(old_slide):
 				await old_slide.remove(old_slide.priority >= new_slide.priority)
 			MPF.server.send_event("slide_%s_removed" % old_slide_key)
+
+# Haggis Fathom patch: z_index is global, so a widget's z_index (MPF-MC's
+# widget z, kept for widgets added to a slide later) drew it over the slides
+# stacked above its own: the score showed through the ball save slide. Each
+# slide gets its own band of z values, in stack order; widgets' z (up to 13 in
+# Haggis) stays relative to it.
+const SLIDE_Z_BAND := 16
+
+func _stack_z() -> void:
+	for i in self._slides.get_child_count():
+		self._slides.get_child(i).z_index = i * SLIDE_Z_BAND
 
 func _find_active_slide():
 	var top_slide: MPFSlide = self._slide_stack[-1]

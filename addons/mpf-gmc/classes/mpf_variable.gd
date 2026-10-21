@@ -112,6 +112,11 @@ func update_text(value) -> void:
 	if value == null:
 		self.text = ""
 		return
+	# Haggis Fathom patch: slide event args arrive as JSON, and Godot's JSON
+	# parser makes every number a float, so "PLAYER %s" showed "PLAYER 1.0".
+	# Show whole-number floats as integers.
+	if value is float and is_finite(value) and value == floorf(value) and absf(value) < 1e15:
+		value = int(value)
 	if value is int or value is float:
 		# Comma-sep generates a string
 		if comma_separate and value >= 1000:

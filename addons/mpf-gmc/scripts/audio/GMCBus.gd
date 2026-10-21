@@ -136,8 +136,25 @@ func play(filename: String, settings: Dictionary = {}) -> void:
 	if settings.get("clear_queue", false):
 		self.clear_queue()
 
+	# Haggis Fathom patch: MPF-MC's simultaneous_limit and stealing_method.
+	elif self.type == BusType.SIMULTANEOUS and settings.get("simultaneous_limit", 0) > 0:
+		var copies: Array = []
+		for c in self.channels:
+			if c.playing and c.stream and c.stream.resource_path == filepath and not c.get_meta("is_stopping", false):
+				copies.append(c)
+		if copies.size() >= settings["simultaneous_limit"]:
+			match settings.get("stealing_method", "oldest"):
+				"skip":
+					self.log.debug("%s already playing %s times, skipping", [filepath, copies.size()])
+					return
+				"newest":
+					copies.sort_custom(func(a, b): return a.get_playback_position() < b.get_playback_position())
+					copies[0].clear()
+				_:
+					copies.sort_custom(func(a, b): return a.get_playback_position() > b.get_playback_position())
+					copies[0].clear()
 	# Check our channels to see if (1) one is empty or (2) one already has this
-	else:
+	if not settings.get("clear_queue", false):
 		available_channel = self._find_available_channel(filepath, settings, self.type==BusType.SIMULTANEOUS)
 
 	# If the available channel we got back is already playing, it's playing this file

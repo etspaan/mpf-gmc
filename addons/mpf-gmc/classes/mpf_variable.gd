@@ -107,7 +107,15 @@ func update_text(value) -> void:
 			_:
 				if variable_type in numbered_players:
 					value = MPF.game.players[numbered_players.find(variable_type)]
-		self.text = format_string.format(value)
+		# Haggis Fathom patch: "{name:.2f}" shows a number with two decimals
+		# (prices), as Python's format does; Godot's String.format has no specs.
+		var fmt := format_string
+		if value is Dictionary:
+			for m in RegEx.create_from_string("\\{(\\w+):\\.(\\d+)f\\}").search_all(fmt):
+				var v = value.get(m.get_string(1))
+				if v is int or v is float:
+					fmt = fmt.replace(m.get_string(), ("%." + m.get_string(2) + "f") % v)
+		self.text = fmt.format(value)
 		return
 	if value == null:
 		self.text = ""

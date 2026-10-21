@@ -21,3 +21,11 @@ extends Resource
 @export var ducking: DuckSettings
 ## Marker settings for this sound.
 @export var markers: Array[SoundMarker]
+## Haggis Fathom patch: MPF-MC's simultaneous_limit. At most this many copies
+## of the sound play at once on a simultaneous bus (0 = no limit). MPF-MC
+## streams `streaming: true` sounds and plays those one at a time.
+@export var simultaneous_limit: int = 0
+## Haggis Fathom patch: MPF-MC's stealing_method, when the limit is reached:
+## "oldest" stops the copy playing longest and starts again (MPF-MC's
+## default), "newest" stops the latest copy, "skip" ignores the new play.
+@export var stealing_method: String = "oldest"
